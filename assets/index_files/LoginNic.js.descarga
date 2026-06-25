@@ -1,0 +1,44 @@
+var vCodDel="";var vCodPass="";var vMsgInvalidChars="El texto contiene caracteres inv\u00e1lidos, favor modifique:",vImgSegSelected=[],fnLoad=function(){vPatternAns=Base64.decode(vPatternAns);vPatternDel=Base64.decode(vPatternDel)+"\u00d1\u00f1";vPatternPsw=Base64.decode(vPatternPsw);fnAttachEvents();document.getElementById("login-main").style.visibility="visible";_StepActions.Hide("BoxWait")},fnAttachEvents=function(){document.onkeydown=function(){switch(event.keyCode){case 116:return event.returnValue=!1,event.keyCode=0,!1;case 82:if(event.ctrlKey)return event.returnValue=!1,event.keyCode=0,!1}};if(vObj=document.getElementById("cDelCod"))vObj.onkeypress=function(a){return fnNotAllowedChars(a,vPatternDel)};if(vObj=document.getElementById("cDelPas"))vObj.onkeypress=function(a){return fnNotAllowedChars(a,vPatternPsw)};if(vObj=document.getElementById("cOTP"))vObj.onkeypress=function(a){return fnNotAllowedChars(a,"0123456789")};$("#cDelCod").attr("autocomplete","off");$("#cDelPas").attr("autocomplete","off");$("#cOTP").attr("autocomplete","off");$("#cDelCod").bind("paste",function(a){return fnValidateOnPaste(this,a,vPatternPsw,vMsgInvalidChars,!0)});$("#cDelPas").bind("paste",function(a){return fnValidateOnPaste(this,a,vPatternPsw,vMsgInvalidChars,!0)});$("#cOTP").bind("paste",function(a){return fnValidateOnPaste(this,a,"0123456789",vMsgInvalidChars,!0)});$(".carousel").carousel({interval:7500,pause:"hover"})},fnCheck=function(){var a=!0,b=document.getElementById("cDelCod"),c=document.getElementById("cDelPas"),d=document.getElementById("cInfoMess"),f=document.getElementById("fingerprintData"),g=document.getElementById('otpInput'),h=document.getElementById('fldSes'), J=document.getElementById('TabID');try{_StepActions.Show("BoxWait",1E6),""==b.value.replace(/\s/g,"")&&(d.innerHTML="Digite el usuario.",b.focus(),a=!1),a&&""==c.value.replace(/\s/g,"")&&(d.innerHTML="La clave de acceso no se ha dado.",c.focus(),a=!1),b.value=b.value.toUpperCase()}catch(e){FnRecordEvent.LogConsole("fnCheck",e)}
+if(a)return document.getElementById("cInfoMess").value="",document.getElementById("fldDelCod").value=b.value,document.getElementById("fldDelPas").value=c.value,document.getElementById("fldInfSes").value=JSON.stringify(fnGetInfoSession()),document.getElementById("fldfingerprintData").value=f.value,document.getElementById('fldToken').value=g.value,document.getElementById('fldSes').value = h ? h.value : "",document.getElementById('TabID').value = J ? J.value : "",c.value=Base64.encode(c.value),setTimeout(function(){fnCleanForm("frmLogin");document.getElementById("frmLogin").submit()},750),document.getElementById("frmLogin").reset(),!1;_StepActions.Hide("BoxWait")},fnValidateOtp=function(){var a=document.getElementById("cOtpInfo");a&&(a.style.display="none");a=document.getElementById("cOTP");if(""==a.value.replace(/\s/g,""))return alert("Favor digitar el token enviado al celular."),!1;if(6>a.value.replace(/\s/g,"").length)return alert("La clave no tiene la longitud m\u00ednima requerida."),!1;document.getElementById("fldOtp").value=a.value;document.getElementById("fldOtpAction").value="[OP=00]";_StepActions.Show("BoxWait",1E6);setTimeout(function(){document.getElementById("frmLogin").submit()},750)},loginController=function(){return{loadSecImg:function(){var a="",b=[];try{var c=[];$.each(vLstImg.collection,function(d){c.push({ImgCod:this.ImgCod,ImgCnt:this.ImgCnt,RowIdx:Math.random()});this.RowIdx=Math.random()});b=vLstImg.collection.concat(c);b=b.sort(function(d,e){return d.RowIdx>e.RowIdx?1:d.RowIdx<e.RowIdx?-1:0})}catch(d){console.log("[Error] "+d.message)}
+$.each(b,function(){a+=("<div class='panel panel-default'>   <div class='panel-body' onclick='loginController.updateSelection(this);'>      <img src='"+(this.ImgCnt+"' data-imgcod='"+this.ImgCod+"' data-rowidx='"+this.RowIdx+"' />   </div></div>")).replace(/[']+/g,'"')});a="<h5>Seleccione <b>dos veces</b> la misma imagen que coincide a la configurada previamente en su perfil y presione aceptar.</h5><span>"+a+"</span>";$("#moImgSec .modal-body")[0].innerHTML=a;$("#moImgSec").modal("show")},updateSelection:function(a){var b="",c="",d=!1;c=a.childNodes[1].getAttribute("data-rowidx");b=a.childNodes[1].getAttribute("data-imgcod");$.each(vImgSegSelected,function(e){this.RowIdx===c&&($(vImgSegSelected[e].Control).removeClass("img-selected"),vImgSegSelected.splice(e,1),d=!0)});!1===d&&(vImgSegSelected.push({RowIdx:c,ImgCod:b,Control:a}),2<vImgSegSelected.length&&($(vImgSegSelected[0].Control).removeClass("img-selected"),vImgSegSelected.shift()),$(a).addClass("img-selected"));$("#moImgSec .btn-primary").prop("disabled",2>vImgSegSelected.length)},validateImages:function(){if(vImgSegSelected[0].ImgCod!=vImgSegSelected[1].ImgCod)return alert("\u00a1Debe seleccionar 2 veces la misma imagen de seguridad que previamente fue configurada en su perfil!"),!1;document.getElementById("fldSecImg").value=vImgSegSelected[0].ImgCod;document.getElementById("fldOtpAction").value="[OP=OTP-VAL]";$("#moImgSec").modal("hide");this.PostPage()},ImgSecBack:function(){document.getElementById("fldOtpAction").value="[OP=OTP-BACK]";this.PostPage()},PostPage:function(){_StepActions.Show("BoxWait",1E6);setTimeout(function(){document.getElementById("frmLogin").submit()},750)},NewUser:function(){document.getElementById("fldOtpAction").value="[OP=NU]";this.PostPage()},ForgotPsw:function(){document.getElementById("fldOtpAction").value="[OP=FP]";this.PostPage()}}}();(function(s,h,ci,si,wi){s=s+Math.random().toString(36).substring(7)+"/login.js?clientId="+ci+"&websiteId="+wi;window._dmo={src:s,host:h,sessionId:si,clientId:ci,websiteId:wi};var a=document.createElement("script");a.type="text/javascript";a.src=s;a.async=!0;var b=document.getElementsByTagName("script")[0];b.parentNode.insertBefore(a,b)})('https://place.banpro.com.ni:443/scriptdealer/script/v1/','https://place.banpro.com.ni:443','1ecba781-572d-4575-8639-d23487075fe6',null,'2020');
+	var key = "";
+        async function getFingerprint() {
+            try {
+                // Obtener la huella digital del dispositivo
+                 const fingerprint = await MPFingerprint.getData(true, true);
+
+                // Obtener la información de geolocalización por IP
+                const ipLocation = await fetch(
+                    "https://pro.ip-api.com/json/?fields=status,message,continent,continentCode,country,countryCode,countryCode3,region,regionName,city,district,zip,lat,lon,timezone,offset,currentTime,currency,callingCode,isp,org,as,asname,reverse,mobile,proxy,hosting,query&key=BwfSJxuANSbGW0B",
+                    {
+                        method: "GET",
+                        mode: "cors",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                    }
+                ).then(response => response.json());
+                // Concatenar la información de geolocalización con la huella digital
+                fingerprint.Geoip = ipLocation;
+				key = btoa(JSON.stringify(fingerprint));
+			    document.getElementById("fingerprintData").value = key;
+
+            } catch (error) {
+              // Manejar errores, devolviendo solo la huella digital si la información de IP no está disponible
+              console.error('Error al obtener la información de IP:', error);
+              document.getElementById("fingerprintData").value = await MPFingerprint.getData(true, true);
+            }
+        }
+   function validateOTP() {
+	const otp = document.getElementById('otpInput').value;
+      if (otp) {
+		  document.getElementById('fldToken').value = otp;
+         fnCheck();
+      } else {
+         alert("Por favor, ingrese el c\u00f3digo OTP.");
+      }
+   }
+   function returnToMain() {
+	   document.getElementById("cDelPas").value = "";
+	   document.getElementById("cDelCod").value = "";
+	}

@@ -1,0 +1,97 @@
+/**umb_name:TextoVerdeClaroPequenno*/
+.TextoVerdeClaroPequenno{
+color:#69BE28;
+font-weight: 500;
+font-size: 18px;
+}
+
+/**umb_name:TituloVerdeClaro700*/
+.TituloVerdeClaro700{
+font-size: 40px;
+color: #82CD00;
+letter-spacing: 0;
+text-align: center;
+font-weight:700;
+}
+
+/**umb_name:TextoGrisGrande*/
+.TextoGrisGrande{
+font-weight:300;
+font-size: 26px;
+color: #3C3C3C;
+letter-spacing: 0;
+text-align: center;
+
+}
+
+/**umb_name:TextoGrisOscuroGrande*/
+.TextoGrisOscuroGrande{
+color:#3C3C3C;
+font-size: 26px;
+font-weight:300;
+letter-spacing: 0;
+text-align: center;
+
+}
+
+/**umb_name:TextoVerdeOscuroGrande*/
+.TextoVerdeOscuroGrande{
+color:#00693C;
+font-weight: 500;
+font-size: 26px;
+letter-spacing: 0;
+text-align: center;
+}
+
+/**umb_name:TextoGrisMediano*/
+.TextoGrisMediano{
+font-weight:300;
+font-size: 18px;
+color: #3C3C3C;
+letter-spacing: 0;
+text-align: center;
+
+}
+/**umb_name:TextoVerdeOscuroMediano*/
+.TextoVerdeOscuroMediano{
+color:#00693C;
+font-weight: 700;
+font-size: 18px;
+letter-spacing: 0;
+text-align: center;
+}
+
+/**umb_name:TextoGrisPequenno*/
+.TextoGrisPequenno{
+color:#707070;
+font-weight:500;
+font-size: 14px;
+letter-spacing: 0;
+text-align: center;
+
+}
+
+/**umb_name:TextoGrisOscuroPequenno*/
+.TextoGrisOscuroPequenno{
+color:#686868;
+font-weight:500;
+font-size: 14px;
+letter-spacing: 0;
+text-align: center;
+
+}
+
+/**umb_name:TextoVerdeOscuroPequenno*/
+.TextoVerdeOscuroPequenno{
+color:#00693C;
+font-weight:500;
+font-size: 14px;
+letter-spacing: 0;
+text-align: center;
+}
+
+
+
+
+
+

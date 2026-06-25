@@ -1,0 +1,1363 @@
+//Objetivo: Utilidades 
+//H9 - 2024.11.25 - emmanuel.piedra - Innic 362 Red Promerica
+//     Se agrega generateGenericTableTemplateRT para las plantillas de cuentas de RT. 
+//H8 - 2022.05.19 - alejandro.moncada - Caso 111248
+//     se modifica funció generateGenericTable para que muestre 10 cuentas en los productos
+//H7 - 2021.09.08 - javier.ramirez@pfcti.com - Caso 100077
+//     Creación de las funciones: blParseServerResponse, blSpinner, blLogConsole, blNavBar, componentsController
+//H6 - 2020.11.13 - javier.ramirez@pfcti.com
+//     Se mueve de la página de login la función "fnGetInfoSession".
+//H6 - 2020.11.03 - javier.ramirez@pfcti.com
+//     Ajuste en función "fnNotAllowedChars".
+//H5 - 2020.08.04 - javier.ramirez@pfcti.com
+//     Se agrega funcionalidad HexToString.
+//H4 - 2020.01.17 - yeinor.cortes@pfcti.com/javier.ramirez@pfcti.com
+//     Creación de la función StringToHex y fnCleanForm.
+//H3 - 2019.12.27 - javier.ramirez@pfcti.com
+//     Ajuste en "fnNotAllowedChars".
+//H2 - 2019.12.19 - javier.ramirez@pfcti.com
+//     Se agrega la función "fnValidateOnPaste" y "fnNotAllowedChars".
+//H1 - 2019.07.03 - javier.ramirez@pfcti.com
+//     Se agrega función para escribir en la consola.
+//H0 - 2019.07.01 - javier.ramirez@pfcti.com
+//     Creación
+
+const kErrCodExitoso      = "000000";
+const kErrCodNoControlado = "900001";
+
+function FnInvokeWebService(pRequest, pProcCode, pFnDelegate, pRoutePage, pParameters) {
+   try {
+      pRequest.open("POST", pRoutePage + ".asp?" + "pProcCode=" + pProcCode + "&" + pParameters, true);
+      pRequest.timeout = 600000;
+      pRequest.onreadystatechange = pFnDelegate;
+      pRequest.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+      pRequest.send();
+
+   } catch (vErr) {
+      alert("Se produjo error al invocar gestor de servicios: " + vErr.message);
+   }
+}
+
+function FnInitAsyncHandler(pObject) {
+   try {
+      if (window.XMLHttpRequest) {
+         pObject = new XMLHttpRequest();
+      }
+      else if (window.ActiveXObject) {
+         try {
+            pObject = new ActiveXObject("MSXML2.XMLHTTP");
+         } catch (e) {
+            try {
+               pObject = new ActiveXObject("Microsoft.XMLHTTP");
+            } catch (e) { }
+         }
+      }
+
+      if (!pObject) {
+         alert("No ha sido posible crear componente para llamados asíncronos.");
+      }
+
+      return pObject;
+
+   } catch (vErr) {
+      alert("Se produjo un error al inicializar componente asíncrono: " + vErr.message);
+   }
+}
+
+function OpenWindow(pHeight, pWidth, pWebPage, pTitlePage) {
+   var vPosX = screen.width / 2 - pWidth / 2;
+   var vPosY = screen.height / 2 - pHeight / 2;
+
+   var vConfigWindow = [
+         { Nam: "height", Val: pHeight },
+         { Nam: "width", Val: pWidth },
+         { Nam: "left", Val: vPosX },
+         { Nam: "top", Val: vPosY },
+         { Nam: "titlebar", Val: "no" },
+         { Nam: "menubar", Val: "no" },
+         { Nam: "scrollbars", Val: "yes" },
+         { Nam: "status", Val: "no" },
+         { Nam: "alwaysLowered", Val: "yes" }
+      ];
+
+   var vInstruction = "";
+   for (var vIndex = 0; vIndex < vConfigWindow.length; vIndex++) {
+      vInstruction = vInstruction + "," + vConfigWindow[vIndex].Nam + "=" + vConfigWindow[vIndex].Val
+   }
+   window.open(pWebPage, '', vInstruction.substr(1) + ';');
+};
+
+var _Control = (function () {
+   return {
+      Enabled: function (pId) {
+         _Control.Action(document.getElementById(pId), false);
+      },
+      Disabled: function (pId) {
+         _Control.Action(document.getElementById(pId), true);
+      },
+      Action: function (pObj, pValue) {
+         try {
+            pObj.disabled = pValue;
+
+            if (pObj.childNodes && pObj.childNodes.length > 0) {
+               for (var vIndex = 0; vIndex < pObj.childNodes.length; vIndex++) {
+                  _Control.Action(pObj.childNodes[vIndex], pValue);
+               }
+            }
+         }
+         catch (vErr) {
+         }
+      },
+      IsEnabled: function (pId) {
+         return !document.getElementById(pId).disabled;
+      }
+   }
+})();
+
+var _HighlightField = (function () {
+   return {
+      Show: function (pId, pMessage) {
+         var vObject = document.getElementById(pId);
+         var vCurCol = vObject.style.backgroundColor;
+
+         vObject.style.backgroundColor = "#ffff80";
+         alert(pMessage);
+         
+         try {
+            setTimeout(function () { vObject.style.backgroundColor = vCurCol; }, 1500);
+            setTimeout(function () { vObject.focus(); }, 750);
+         } catch (vErr) {}
+      }
+   }
+})();
+
+var _FnFormatNumber = (function () {
+   return {
+      Value: function (pValue) {
+         pValue += '';
+         pValue = pValue.replace(/[, ]+/g, "");
+
+         var vParts = pValue.split('.');
+         var vPartA = vParts[0].length > 0 ? vParts[0] : '0';
+         var vPartB = vParts.length > 1 ? '.' + (vParts[1] + '0').substr(0, 2) : '.00';
+         var vRegex = /(\d+)(\d{3})/;
+
+         while (vRegex.test(vPartA))
+            vPartA = vPartA.replace(vRegex, '$1' + ',' + '$2');
+
+         pValue = vPartA + vPartB;
+         return pValue;
+      },
+      Control: function (pId) {
+         var vObject = document.getElementById(pId);
+         vObject.value = _FnFormatNumber.Value(vObject.value);
+      }
+   }
+})();
+
+function FnDecodeHtml(pData) {
+   try {
+      var vObject = document.createElement("textarea");
+      vObject.innerHTML = pData;
+
+      return vObject.value;
+   } catch (vErr) {
+      return pData;
+   }
+}
+
+function FnIsNumber(evt) {
+   evt = (evt) ? evt : window.event;
+   var charCode = (evt.which) ? evt.which : evt.keyCode;
+
+   if (charCode != 46)
+      if (charCode > 31 && (charCode < 48 || charCode > 57))
+         return false;
+
+   return true;
+}
+
+function FnGetPlainNumber(pId) {
+   var vObject = document.getElementById(pId);
+   var vNumber = vObject.value.replace(/[, ]+/g, "");
+
+   vObject.value = vNumber;
+   vObject.select();
+}
+
+// Verifica si el caracter digitado se apega al patrón configurado para el control "input"
+function FnCheckPattern(pObject, pEvent) {
+   try {
+      var vAscii = "";
+      var vCharCode = "";
+      var vPattern = pObject.getAttribute("cpattern");
+
+      if (pEvent != null && vPattern.length > 0) {
+         var vEvent = pEvent ? pEvent : window.event;
+
+         vCharCode = vEvent.charCode;
+
+         if (vCharCode != undefined && vCharCode == 0) {
+            if ([8, 46, 37, 39].indexOf(vEvent.keyCode) >= 0) {
+               return true;
+            }
+         }
+         else {
+            vCharCode = vEvent.which ? vEvent.which : vEvent.keyCode;
+            vAscii = String.fromCharCode(vCharCode);
+         }
+      }
+      else {
+         vAscii = pObject.value;
+      }
+
+      var vRegExp = new RegExp(vPattern);
+      if (!vRegExp.test(vAscii)) {
+         return false;
+      }
+      else {
+         return true;
+      }
+   } catch (vErr) {
+   }
+}
+
+function FnGetRadioCheckedValue(pGroupName) {
+   var vObjects = document.getElementsByName(pGroupName);
+   for (var i = 0; i < vObjects.length; i++)
+      if (vObjects[i].checked)
+         return vObjects[i].value + "~!~" + vObjects[i].title;
+
+   return "";
+}
+
+function FnValidateLengthTextArea(pObject) {
+   var vMaxLength = pObject.getAttribute("maxLength");
+   if (pObject.value.length > vMaxLength)
+      return pObject.value = pObject.value.substring(0, vMaxLength);
+   else
+      return pObject.value = pObject.value.substring(0, vMaxLength - 1);
+}
+
+// Para activar un control en función de la cantidad de caracteres en un text-box
+function FnActButByInp(pObjFldToVal, pButName) {
+   try {
+      var vBut = document.getElementById(pButName);
+      var vMinLen = Number(pObjFldToVal.getAttribute("minchars"));
+      vBut.disabled = (pObjFldToVal.value.length < vMinLen);
+
+   } catch (vErr) { }
+}
+
+//Valida si la cantidad de correos digitados por el usuario es la permitida.
+function FnValidateEmails(pEmails, pEmailQuantity) {
+   //Objetivo: 
+   //H0 -  - jose.calderon@pfcti.com
+   var vEmailList = 0;
+   var vQuantity = 0;
+   var vRightFormat = true;
+   var vValidateProcess = 0;
+   var vEmail = "";
+
+   var vLastChar = pEmails.lastIndexOf(";");
+
+   if (vLastChar != (pEmails.length - 1))
+      pEmails = pEmails + ";";
+
+   vEmailList = pEmails.split(";");
+   vQuantity = (vEmailList.length - 1);
+
+   if (vQuantity <= pEmailQuantity) {
+      for (var i = 0; i < vQuantity; i++) {
+         vEmail = vEmailList[i];
+
+         vRightFormat = FnValidateEmailFormat(vEmail.replace(/\s/g, ''));
+
+         if (!vRightFormat) {
+            return "1~!~" + 'El correo: ' + (i + 1) + ' - ' + vEmailList[i] + ' no posee el formato correcto.<br><br>Favor corregir a un formato válido (prefijo@dominio.sufijo).Si desea registrar más de un correo electrónico debe separarlos por ; (punto y coma) sin espacios.';
+         }
+         else {
+            vValidateProcess = 0 + "~!~";
+         }
+      }
+   }
+   else {
+      return "1~!~" + 'La cantidad de correos digitados es de: ' + vQuantity + ', sobrepasando la cantidad permitida de: ' + pEmailQuantity + ' correos.';
+   }
+   return vValidateProcess;
+}
+
+//Valida si el formato del correo es el adecuado(prefijo, arroba, dominio, sufijo)
+function FnValidateEmailFormat(pEmail) {
+   //Objetivo: 
+   //H0 -  - jose.calderon@pfcti.com
+   var emailRegex = /^[-\w.%+]{1,64}@(?:[A-Z0-9-]{1,63}\.){1,125}[A-Z]{2,63}$/i;
+
+   if (!emailRegex.test(pEmail)) {
+      return false;
+   }
+   return true;
+}
+
+var _StepActions = (function () {
+   //Objetivo: Operaciones con formularios
+   //H0 - 2019.06.07 - javier.ramirez@pfcti.com
+
+   return {
+      Show: function (pId, pZIdx) {
+         try {
+            //if (vStepOnTop != null)
+            //   _StepActions.Hide(vStepOnTop);
+
+            var vObject = document.getElementById(pId);
+            vObject.style.display = 'block';
+            vObject.style.zIndex = pZIdx;
+            
+            vStepOnTop = pId;
+         } catch (vErr) { }
+      },
+      Hide: function (pId) {
+         try {
+            var vObject = document.getElementById(pId);
+            vObject.style.display = 'none';
+            vObject.style.zIndex = '1';
+         } catch (vErr) { }
+      }
+   }
+})();
+
+var FnArray = (function () {
+   //Objetivo: Operaciones en arreglos
+   //H0 - 2019.06.10 - javier.ramirez@pfcti.com
+   
+   return {
+      Find : function (
+         pArray,  /*Objeto arreglo*/
+         pKey,    /*Campo/propiedad por el que se realizará la búsqueda*/
+         pVal     /*Valor a buscar*/
+      ) {
+         var vResult = null;
+      
+         for (var vIdx = 0; vIdx < pArray.length; vIdx++) {
+            if (pArray[vIdx][pKey] == pVal) {
+               vResult = pArray[vIdx];
+               vResult.index = vIdx;
+            
+               return vResult;
+            }
+         }
+         return vResult;
+      }         
+   }      
+})();
+
+var _ControlSelect = (function () {
+   //Objetivo: Funciones que se ejecutan en un control "select"
+   //          > Load: llena un control a partir de una lista
+   //          > GetSelectedItem: Obtiene el objeto sobre el item seleccionado
+   //H0 - 2019.06.07 - javier.ramirez@pfcti.com
+
+   return {
+      Load : function (pControlId, pLista, pKey, pVal) {
+         try {
+            var vObj = document.getElementById(pControlId);
+            vObj.options.length = 0;
+
+            for (var vIdx = 0; vIdx < pLista.length; vIdx++)
+               vObj.options.add(new Option(pLista[vIdx][pVal], pLista[vIdx][pKey]));
+
+            vObj = null;
+               
+            return true;
+         } catch (vErr) {
+            return false;
+         }
+      },
+      GetSelectedItem : function (pControlId) {
+         var vObj = document.getElementById(pControlId);
+         var vIdx = vObj.selectedIndex;
+
+         if (vIdx == -1)
+            return null;
+
+         return { key: vObj.options[vIdx].value, value: vObj.options[vIdx].text, index: vIdx };
+      }
+   }
+})();
+
+var FnString = (function () {
+   //Objetivo: Devuelve arreglo con caracteres inválidos contenidos en una cadena de entrada.
+   //H2 - 2020.08.04 - javier.ramirez@pfcti.com
+   //     Se agrega funcionalidad HexToString.
+   //H1 - 2020.01.17 - yeinor.cortes@pfcti.com
+   //     Se agrega función StringToHex para convertir string en hilera de valores hexadecimales.
+   //H0 - 2019.06.07 - javier.ramirez@pfcti.com
+   //     Creación.
+   return {
+      CheckContainInvalidChars : function(pTextToValidate) {
+         var vInvalidChars = ("°*|,\"<>[]{}`\';()&$#%¿?^~").split('');
+         var vResult = [];
+
+         for (var i = 0; i < vInvalidChars.length; i++) {
+            if (pTextToValidate.indexOf(vInvalidChars[i]) > -1) {
+               vResult.push ( vInvalidChars[i] );
+            }
+         }
+
+         return vResult;
+      },
+      StringToHex : function(pText) {
+         var vResult = "";
+         var vHexTxt = "";
+
+         for (var vIdx = 0; vIdx <= pText.length - 1; vIdx++) {
+            vHexTxt = Number(pText.charCodeAt(vIdx)).toString(16);
+            vResult += vHexTxt;
+         }
+         
+         return vResult;
+      },
+      HexToString : function(pText) {
+         var vHex  = pText.toString();
+         var vStr = '';
+         for (var n = 0; n < vHex.length; n += 2) {
+            vStr += String.fromCharCode(parseInt(vHex.substr(n, 2), 16));
+         }
+         return vStr;
+      }
+   }
+})();
+
+var _Modal = (function () {
+   //Objetivo: Controlador de mensajes de notificación "modal"
+   //H0 - 2019.06.07 - javier.ramirez@pfcti.com
+
+   return {
+      Show: function (
+         pHndMsg,          /*Variable para almacenar información sobre el diálogo a cargar*/
+         pIdCurWin,        /*Identificador del box desde donde se hace la invocación del diálogo*/
+         pIdBoxMsg,        /*Identificador del "div" del diálogo que se pintará*/
+         pWinTitle,        /*Título para el diálogo*/
+         pImg,             /*Imagen para el diálogo*/
+         pMsg,             /*Mensaje que se presentará*/
+         pStop,            /*Indica que una vez cerrador el diálogo se navegará a la página indicada en pPageToGo*/
+         pPageToGo,        /*Página opcional a navegar luego de cerrado el diálogo*/
+         pFuncValControls  /*Expresión que se evaluará al cerrarse la ventana para aplicar el estilo disabled a controles*/   
+      ) {
+         try {
+            if (pHndMsg == null) return false;
+            if (pIdBoxMsg == null) return false;
+
+            pHndMsg._IdBoxMsg = pIdBoxMsg;
+            pHndMsg._IdPageToGo = pPageToGo;
+            pHndMsg._IdPreviousWindow = pIdCurWin;
+            pHndMsg._Stop = pStop;
+            pHndMsg._Func = pFuncValControls;
+
+            document.getElementById(pIdBoxMsg + 'Tit').innerHTML = pWinTitle;
+            document.getElementById(pIdBoxMsg + 'Icn').setAttribute('src', pImg);
+            document.getElementById(pIdBoxMsg + 'Msg').innerHTML = pMsg;
+            
+            if (pIdCurWin != null)
+               _Control.Disabled(pIdCurWin);
+            
+            _StepActions.Show(pIdBoxMsg, 99999);
+            
+            var vObj = document.getElementById(pIdBoxMsg + 'Acc0');
+            if (vObj) {
+               setTimeout(function () { vObj.focus(); }, 750);
+            }
+
+         } catch (vErr) {
+            alert(pMsg);
+         }            
+      
+      },
+      Hide: function (pHndMsg) {
+         if (pHndMsg._Stop == true || pHndMsg._IdPageToGo.length > 0) {
+            window.location = CONFIG.Get().GoPage + pHndMsg._IdPageToGo + '.asp';
+         }
+         else {
+            try {
+               if (pHndMsg._IdPreviousWindow.length > 0) {
+                  _Control.Enabled (pHndMsg._IdPreviousWindow);
+               }
+            } catch (vErr) { }
+            finally {
+               try {
+                  _StepActions.Hide(pHndMsg._IdBoxMsg);
+                  
+                  if (pHndMsg._Func != null)
+                     setTimeout(pHndMsg._Func(), 750);
+               } catch (vErr) { 
+               } finally {
+                  pHndMsg = {};
+               }
+            }
+         }
+      }
+   }
+})();   
+
+var FnParseWebServiceResponse = function(pDataToParsing) {
+   //Objetivo: función genérica para segmentar la respuesta de la invocación de un servicio web
+   //H0 - 2019.06.10 - javier.ramirez@pfcti.com
+
+   var vResult = {
+      ProCod: '',
+      DebDat: '',
+      ErrCod: '0',
+      ErrDes: '',
+      ErrTec: '',
+      XmlRes: '',
+      XmlResAux: '',
+      XmlEnc: ''
+   };
+   var vTempArray = pDataToParsing.split('~!~');
+
+   vResult.ProCod = '';
+   vResult.DebDat = '';
+   vResult.ErrCod = '';
+   vResult.ErrDes = '';
+   vResult.ErrTec = '';
+   vResult.XmlRes = '';
+   vResult.XmlEnc = '';
+   vResult.XmlResAux = vTempArray;
+
+   try {
+      vResult.ProCod = vTempArray[0];               //Código de operación
+      vResult.DebDat = vTempArray[1];               //Data para depuración
+      vResult.ErrCod = vTempArray[2];               //Código de error
+      vResult.ErrDes = FnDecodeHtml(vTempArray[3]); //Descripción de error
+      vResult.ErrTec = FnDecodeHtml(vTempArray[4]); //Error técnico
+      vResult.XmlRes = FnDecodeHtml(vTempArray[5]); //Código a inyectar
+      vResult.XmlEnc = vTempArray[5];
+
+      vTempArray = null;
+   } catch (vErr) {
+      var vMen = 'Evento: ' + new Date() + '<br>' + (vResult.ErrDes == '' ? '' : vResult.ErrDes + '<br>') +
+                 'Se produjo un error al recibir respuesta del proceso: [' + vResult.ProCod + ']' + '<br><br>' + vErr.message;
+      vResult.ErrCod = vResult.ErrCod + '.' + vErr.ErrorNumber;
+      vResult.ErrDes = vMen;
+   }
+   
+   return vResult;
+};
+
+var Base64 = {
+   //Objetivo: Encode and Decode Strings with Base64 in JavaScript
+   //          https://ctrlq.org/code/19920-encode-decode-base64-javascript
+   //H0 - 2019.06.10 - javier.ramirez@pfcti.com
+   
+   _keyStr: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",
+   encode: function(e) {
+      var t = "";
+      var n, r, i, s, o, u, a;
+      var f = 0;
+      e = Base64._utf8_encode(e);
+      while (f < e.length) {
+         n = e.charCodeAt(f++);
+         r = e.charCodeAt(f++);
+         i = e.charCodeAt(f++);
+         s = n >> 2;
+         o = (n & 3) << 4 | r >> 4;
+         u = (r & 15) << 2 | i >> 6;
+         a = i & 63;
+         if (isNaN(r)) {
+            u = a = 64
+         } else if (isNaN(i)) {
+            a = 64
+         }
+         t = t + this._keyStr.charAt(s) + this._keyStr.charAt(o) +
+            this._keyStr.charAt(u) + this._keyStr.charAt(a)
+      }
+      return t
+   },
+   decode: function(e) {
+      var t = "";
+      var n, r, i;
+      var s, o, u, a;
+      var f = 0;
+      e = e.replace(/[^A-Za-z0-9\+\/\=]/g, "");
+      while (f < e.length) {
+         s = this._keyStr.indexOf(e.charAt(f++));
+         o = this._keyStr.indexOf(e.charAt(f++));
+         u = this._keyStr.indexOf(e.charAt(f++));
+         a = this._keyStr.indexOf(e.charAt(f++));
+         n = s << 2 | o >> 4;
+         r = (o & 15) << 4 | u >> 2;
+         i = (u & 3) << 6 | a;
+         t = t + String.fromCharCode(n);
+         if (u != 64) {
+            t = t + String.fromCharCode(r)
+         }
+         if (a != 64) {
+            t = t + String.fromCharCode(i)
+         }
+      }
+      t = Base64._utf8_decode(t);
+      return t
+   },
+   _utf8_encode: function(e) {
+      e = e.replace(/\r\n/g, "\n");
+      var t = "";
+      for (var n = 0; n < e.length; n++) {
+         var r = e.charCodeAt(n);
+         if (r < 128) {
+            t += String.fromCharCode(r)
+         } else if (r > 127 && r < 2048) {
+            t += String.fromCharCode(r >> 6 | 192);
+            t += String.fromCharCode(r & 63 | 128)
+         } else {
+            t += String.fromCharCode(r >> 12 | 224);
+            t += String.fromCharCode(r >> 6 & 63 | 128);
+            t += String.fromCharCode(r & 63 | 128)
+         }
+      }
+      return t
+   },
+   _utf8_decode: function(e) {
+      var t = "";
+      var n = 0;
+      var r = c1 = c2 = 0;
+      while (n < e.length) {
+         r = e.charCodeAt(n);
+         if (r < 128) {
+            t += String.fromCharCode(r);
+            n++
+         } else if (r > 191 && r < 224) {
+            c2 = e.charCodeAt(n + 1);
+            t += String.fromCharCode((r & 31) << 6 | c2 & 63);
+            n += 2
+         } else {
+            c2 = e.charCodeAt(n + 1);
+            c3 = e.charCodeAt(n + 2);
+            t += String.fromCharCode((r & 15) << 12 | (c2 & 63) <<
+               6 | c3 & 63);
+            n += 3
+         }
+      }
+      return t
+   }
+};
+
+//Ref. H1
+var FnRecordEvent = (function() {
+   //Objetivo: Log|Registros de errores técnicos
+   //H0 - 2019.07.02 - javier.ramirez@pfcti.com
+
+   return {
+      LogConsole: function(   /*Ejemplo de uso: FnRecordEvent.LogConsole('FnLoad', vErr);*/
+         pFunInv,             /*Nombre de la función invocadora*/
+         pErr                 /*Objeto que contiene la información del error*/
+      ) {
+         try {
+            var vMen = '[' + pFunInv + '] (' + pErr.number + '): ' + Base64.encode(pErr.message);
+            vMen = '[' + pFunInv + '] (' + pErr.number + '): ' + (pErr.message);
+            console.log(vMen);
+         } catch(vErr) { }
+      },
+      LogInfo: function (pFunInv, pMsg) {
+         try {
+            var vMen = '[' + pFunInv + ']: ' + Base64.encode(pMsg);
+            vMen = '[' + pFunInv + ']: ' + (pMsg);
+            console.log(vMen);
+         } catch (vErr) { }
+      }
+   }   
+})();
+
+// Ref. H2
+var fnValidateOnPaste = function (pCtrl, pCtrlEvent, pPattern, pMessage, pOnlyValidate) {
+   var vPasteTextArray = pCtrlEvent.originalEvent.clipboardData.getData("Text").split("");
+   var vInvalidChars = "";
+
+   try {
+      vInvalidChars = fnValidateAllowedChars(vPasteTextArray, pPattern);
+
+      if (vInvalidChars != "") {
+         if (pOnlyValidate == false) {
+            vInvalidChars = pMessage + "<br><b>" + vInvalidChars + "</b>";
+            $("#moDialog .modal-body")[0].innerHTML = vInvalidChars;
+            $("#moDialog").modal("show");
+            $("#moDialog").find("btn-primary").focus();
+         }
+
+         return false;
+      } else {
+         return true;
+      }
+   } catch (vErr) {
+      return false;
+   }
+};
+
+var fnValidateAllowedChars = function(pArrayText, pPattern) {
+   var vInvalid = "";
+
+   for (var i = 0; i < pArrayText.length; i++) {
+      if (pPattern.indexOf(pArrayText[i]) < 0) {
+         vInvalid += " " + pArrayText[i];
+      }
+   } 
+
+   return vInvalid;
+};
+
+var fnNotAllowedChars = function (pEvent, pPattern) {
+   // Objetivo: Validación de caracteres no permitidos en el keypress a partir de un patrón
+   // H0 - 2019.12.17 - javier.ramirez@pfcti.com
+
+   var vChr = String.fromCharCode(pEvent.which);
+   var vCod = (pEvent.charCode != 0) ? pEvent.charCode : pEvent.keyCode;
+
+   try {
+      switch (vCod) {
+         case 8:  //backspace
+            return true;
+            break;
+         case 9:  //tab
+            return false;
+            break;
+         case 13: //enter
+            return false;
+            break;
+         default:
+            if (pPattern.indexOf(vChr) < 0) {
+               alert("Caracter no permitido ( " + vChr + " ) !");
+               return false;
+            }else {
+               return true;
+            }
+      }
+   } catch (vErr) {
+      if (pPattern.indexOf(vChr) < 0) {
+         alert("Caracter no permitido [ " + vChr + " ] !");
+         return false;
+      }else {
+         return true;
+      }
+   }
+}
+
+var fnCleanForm = function(pForm) {
+   //H0 - 2020.01.17 - javier.ramirez@pfcti.com
+   //     Creación.
+   var vLst = $("#" + pForm).find("input[type=hidden]");
+   $.each(vLst, function() {
+      this.value = FnString.StringToHex(this.value);
+   });
+}
+
+var fnGetInfoSession = function() {
+   // Objetivo: Carga de la página.
+   //           Para invocar esta función debe estar adjunto el script "LoginNicClientDetection.js".
+   // H0 - 2020.01.17 - javier.ramirez@pfcti.com
+
+   var vObjSes = {};
+
+   try {
+      vObjSes = {
+         id_session  : "[ID_SESSION]",
+         browser     : jscd.browser,
+         version     : jscd.browserVersion,
+         user_ip     : "[IP]",
+         os          : jscd.os + " " + jscd.osVersion,
+         screen      : jscd.screen,
+         is_mobile   : "" + jscd.mobile + "",
+         server_ip   : "[server_ip]",
+         server_name : "[server_name]"
+      };
+   } catch(vErr) {
+      vErr = null;
+   }
+
+   return vObjSes;
+}
+
+var blParseServerResponse = function() {
+   // Objetivo: Procesamiento del objeto "vAspSrvRes" y "vAspWsData".
+   //           Estas variables se establecen en la página invocadora y debe venir en formato Hex.
+   // H0 - 2021.08.03 - javier.ramirez@pfcti.com
+
+   try {
+      var vUrl = location.href.substr(0, location.href.indexOf('?'));
+      history.pushState(null, document.title, vUrl);
+
+      window.addEventListener('popstate', function (event) {
+         history.pushState(null, document.title, location.href);
+      });
+
+   } catch (vErr) { }
+
+   // Procesamiento del objeto JSON respondido por el servidor
+   try {
+      vSrvRes = JSON.parse(FnString.HexToString(vSrvRes)); 
+
+   } catch (vErr) {
+      blLogConsole(vErr);
+
+      vSrvRes = {
+         "ErrCod"     : kErrCodNoControlado,
+         "ErrMsg"     : "La respuesta del servidor no es válida.",
+         "ModalAction": ""
+      };
+   }
+
+   vSrvRes.user = {
+      "InfSes": fnGetInfoSession(),
+      "ExgRatBuy": 0,
+      "ExgRatSel": 0
+   }
+
+   // Procesamiento del objeto JSON de datos respondido por el servidor
+   try {
+      if (vWsData != undefined && vWsData.length > 10) {
+         vWsData = JSON.parse( FnString.HexToString(vWsData) ); 
+      }
+   } catch (vErr) { 
+      blLogConsole(vErr);
+
+      vSrvRes = {
+         "ErrCod"     : kErrCodNoControlado,
+         "ErrMsg"     : "La data obtenida no es válida.",
+         "ModalAction": "[Exit]",
+         "user": {"InfSes":""}
+      };
+   }
+}
+
+var blSpinner = (function() {
+   // Objetivo: Presentar u ocultar capa de espera.
+   // H0 - 2021.08.04 - javier.ramirez@pfcti.com
+
+   return {
+      Show:function() {
+         _StepActions.Show('BoxWait', 1000000);
+      }, 
+      Hide:function() {
+        setTimeout(function(){
+            $('#BoxWait').fadeOut("slow");
+         }, 250);
+      },    
+   }
+})();
+
+var blLogConsole = function(pObjErr) {
+   // Objetivo: Pintado en consola de una excepción no controlada.
+   // H0 - 2021.08.03 - javier.ramirez@pfcti.com
+
+   try {
+      var vErrMsg = '%c Error inesperado\n\n[' + pObjErr.message + ']\n\n' + pObjErr.stack;
+      console.log(vErrMsg, 'background: #222; color: #bada55');   
+   } catch (vErr) { }
+}
+
+var blNavBar = (function() {
+   // Objetivo: Funciones para pintado de NavBar a partir de un JSON
+   //           según el nuevo template usado en "bl_products.asp".
+   // H0 - 2021.08.03 - javier.ramirez@pfcti.com
+   return {
+      draw: function(pSrvMenu) {
+         var vJsnMenu  = '';
+         var vHtmlMenu = '';
+
+         if (pSrvMenu.length < 100) {
+            //alert('Pero muchacho, donde está el menú!');
+            $('#NavBarExgRat .exg-rat').css('display', 'none');
+            return;
+         }
+
+         vJsnMenu  = JSON.parse(FnString.HexToString(pSrvMenu));
+         if (vJsnMenu.ErrCod == kErrCodExitoso) {
+            vSrvRes.user.ExgRatBuy = _FnFormatNumber.Value(vJsnMenu.Data.UD.tcom / 100);
+            vSrvRes.user.ExgRatSel = _FnFormatNumber.Value(vJsnMenu.Data.UD.tven / 100);
+            vSrvRes.user.cusid     = vJsnMenu.Data.UD.cusid;
+            vSrvRes.user.delid     = vJsnMenu.Data.UD.delid;
+            vSrvRes.user.dena      = vJsnMenu.Data.UD.dena;
+            vSrvRes.user.msgs      = parseInt(vJsnMenu.Data.UD.msgs);
+
+            vHtmlMenu = blNavBar.generateMenu(vJsnMenu.Data.menu, 0);
+
+            $('#NavBarMenu').html(vHtmlMenu);
+            $('#NavBarExgRatBuy').html(vSrvRes.user.ExgRatBuy);
+            $('#NavBarExgRatSel').html(vSrvRes.user.ExgRatSel);
+            
+            if (vSrvRes.user.msgs > 0) {
+               $('#InfoMessage .txt')[0].innerHTML = vSrvRes.user.msgs;
+               $('#InfoMessage .bl-tooltip-text')[0].innerHTML = 'Tiene ' + vSrvRes.user.msgs + ' mensaje(s).';
+               $('#InfoMessage').show();
+            }
+         } else {
+            $('#NavBarExgRat .exg-rat').css('display', 'none');
+         }
+
+      },
+
+      generateMenu: function(pObj, pLevel) {
+         var vHtmlContent = '';
+         var vMenOpt      = '';
+
+         if (pObj.length > 0) {
+            $.each(pObj, function(pIdx) {
+               vHtmlContent += blNavBar.generateMenu(pObj[pIdx], pLevel);
+            });
+         } else {
+            if (pObj.children.length > 0) {
+
+               vHtmlContent += '<li class="dropdown Level_' + pLevel + '"><a href="#">' + pObj.text + '<span class="caret"></a>';
+               vHtmlContent += '   <ul>';
+
+               $.each(pObj.children, function(pIdx) {
+                  vHtmlContent += blNavBar.generateMenu(pObj.children[pIdx], (pLevel + 1));
+               });
+               
+               vHtmlContent += '   </ul>';
+               vHtmlContent += '</li>';
+
+            } else {
+               vMenOpt = '\'' + pObj.url + '\'';
+               //vHtmlContent += '<li class="Level_' + pLevel + '"><a href="Galileo.GlobalNetCommon.UI.Web/scripts/ASP/GoPage.asp?TargetPage=' + pObj.url + '">' + pObj.text + '</a></li>';
+               vHtmlContent += '<li class="Level_' + pLevel + '"><a href="#" onclick="componentsController.goMenOpt(' + vMenOpt + ')">' + pObj.text + '</a></li>';
+            }               
+         }
+
+         return vHtmlContent;
+
+      }
+
+   }
+})();
+
+var componentsController = (function() {
+   // Objetivo: Funciones de apoyo para las páginas basadas en los templates de componentes diseñados para la INNIC-183.
+   // H0 - 2021.08.13 - javier.ramirez@pfcti.com
+
+   var vHideSpinner = true;
+
+   return {
+      
+      hideSpinnerWhenLoadFinish : function(pValue) {
+         vHideSpinner = pValue;
+      },
+
+      load : function(pDelegateFunction, pParams) {
+         try {
+            blParseServerResponse();
+
+            if (vSrvRes.ErrCod == kErrCodExitoso) {
+               blNavBar.draw(vSrvRes.Menu);
+            } else {
+               $('#moDialog .modal-body')[0].innerHTML = vSrvRes.ErrMsg;
+               $('#moDialog').modal('show'); 
+            }
+
+            $('#container-hb-main').show();
+
+            pDelegateFunction(pParams);
+			
+            //console.log(vSrvRes.user.InfSes);
+            document.getElementById('fldInfSes').value = FnString.StringToHex(JSON.stringify(vSrvRes.user.InfSes));
+         } catch (vErr) {
+            blLogConsole(vErr);
+
+            vWsData = {"ModalAction":"[Root]"};
+            $('#moDialog .modal-body')[0].innerHTML = 'No se puede mostrar la página.<br>[' + vErr.message + ']';
+            $('#moDialog').modal('show'); 
+         } finally {
+            if (vHideSpinner) {
+               blSpinner.Hide();
+            }
+         }
+      },
+
+      generateGenericTable5PagLen: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":5,
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+             "destroy": true             
+         });
+      },
+
+      generateGenericTable: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":10, //H8
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+             "destroy": true             
+         });
+      },
+	  
+	   generateGenericTablePayee: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":10, //H8
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,	
+			    "order": [],
+             "destroy": true			 
+         });
+      },
+
+	   generateTablePayrollLoad: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":10, //H8
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,	
+			    "order": [],
+             "destroy": true			 
+         });
+      },
+
+
+	   generateGenericTableEncPend: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [],
+             "pageLength":1, //H8
+             "bInfo": false,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			 "ordering": false,
+			 "searching": false,
+             "destroy": true			 
+         });
+      },
+
+	   generateGenericTableDetPend: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":5, //H8
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			    "order": [],
+             "destroy": true			 
+         });
+      },
+
+	   generateGenericTableDetAppove: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":5, //H8
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,	
+			 "ordering": false,
+			 "searching": false,
+             "destroy": true			 
+         });
+      },
+
+	   generateGenericTablePayeeCCINFO: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+            "data": pDataSet,
+            "bPaginate": (pDataSet.length > 5),
+            "bLengthChange": (pDataSet.length > 5),
+            "lengthMenu": [[5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+            "pageLength": 10, //H8
+            "bInfo": true,
+            "columns": pColArray,
+            "language": vDataTablesLanguague,
+            "autoWidth" : false,
+            "bAutoWidth": false,	
+			   "order": [],
+            "autoFill": {vertical: false},
+            "destroy": true			 
+         });
+      },
+	  
+	  generateGenericTableBankStatement: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":10, //H8
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			 "ordering": false,
+             "destroy": true             
+         });
+      },
+	  
+	  generateGenericTableTemplateRT: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 4),
+             "bLengthChange": (pDataSet.length > 5),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],             
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			 "ordering": false,
+             "destroy": true             
+         });
+      },
+	  
+	  generateGenericTableBankStatementHeader: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 5),                                       
+             "bInfo": false,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			 "ordering": false,
+             "destroy": true,
+             "searching": false			 			
+         });
+      },
+
+      generateTableListPendingTX: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 10),
+             "bLengthChange": (pDataSet.length > 10),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":5,
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			 "ordering": false,
+             "destroy": true             
+         })
+      },
+
+      generateTablePendingBatch: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 10),
+             "bLengthChange": (pDataSet.length > 10),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":10,
+             "paging": false,
+             "scrollCollapse": true,
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			    "ordering": false,
+             "destroy": true             
+         })
+      },
+
+      generateTableCreditAcc: function(pTabNam, pDataSet, pColArray) {
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 10),
+             "bLengthChange": (pDataSet.length > 10),
+             "lengthMenu": [ [5, 10, 25, 50, -1], [5, 10, 25, 50, "Todos"] ],
+             "pageLength":10,
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "lengthChange": false,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			    "ordering": false,
+             "info": true,
+             "destroy": true  
+         })
+      },
+
+      generateTableListDPendTX: function(pTabNam, pDataSet, pColArray) {
+
+         /* Renderizado de la tabla */
+         $('#' + pTabNam).DataTable({
+             "data": pDataSet,
+             "bPaginate": (pDataSet.length > 1000),
+             "bLengthChange": (pDataSet.length > 1000),
+             "bInfo": true,
+             "columns": pColArray,
+             "language": vDataTablesLanguague,
+             "autoWidth" : false,
+             "bAutoWidth": false,
+			 "ordering": false,
+             "destroy": true             
+         })
+      },
+
+      modalEvent : function(){
+         if (vWsData.ModalAction != undefined && vWsData.ModalAction != "") {
+            componentsController.postPage({"action":"go", "resource":vWsData.ModalAction, "data":vWsData.data}); 
+         }
+      },
+
+      postPage : function(pObj) {
+		  
+		 console.log("postPage");
+         blSpinner.Show();
+         document.getElementById('fldPagReq').value = FnString.StringToHex(JSON.stringify(pObj));
+         document.getElementById('fldInfSes').value = FnString.StringToHex(JSON.stringify(vSrvRes.user.InfSes));		
+         setTimeout(function () { document.getElementById('frmOne').submit(); }, 250);
+      },
+
+      goMenOpt : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[menu]", "data":pObj});
+      },
+
+      goBack : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[Back]", "data":pObj});
+      },
+
+      goHome : function() {
+         componentsController.postPage({"action":"go", "resource":"[Home]"});
+      },
+
+      goOut : function() {
+         componentsController.postPage({"action":"go", "resource":"[Exit]"});
+      },
+
+      goInfoClient : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[InfoClient]", "data":pObj});
+      },
+      
+      goInfoCC : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[InfoCC]", "data":pObj});
+      },
+
+      goInfoTC : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[InfoTC]", "data":pObj});
+      },
+
+      goInfoPR : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[InfoPR]", "data":pObj});
+      },
+      
+      goEstCtaCC : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[EstCtaCC]", "data":pObj});
+      },
+      
+      goFlotesCC : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[FlotesCC]", "data":pObj});
+      },
+
+      goEstCtaTC : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[EstCtaTC]", "data":pObj});
+      },
+
+      goPRCuotas : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[PRCuotas]", "data":pObj});
+      },
+      
+      goPREstCta : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[PREstCta]", "data":pObj});
+      },
+
+      goPayServices : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[PayServices]", "data":pObj});
+      },
+
+      goMessages : function(){
+         componentsController.postPage({"action":"go", "resource":"[ad_messages]", "data":""});
+      },
+      
+      goInfoDetailCD : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[InfoDetailCD]", "data":pObj});
+      },
+
+      goCuponesCD : function(pObj) {
+         componentsController.postPage({"action":"go", "resource":"[CuponesCD]", "data":pObj});
+      },
+
+
+      removeObsoleteImg : function() {
+         var vLstImg = [];
+         //
+         vLstImg = $("img").filter(function() {
+            return this["src"].includes ("images/tbl_b_bg2.GIF");
+         });
+         $.each (vLstImg, function(pIdx) {
+            this.remove();
+         });
+         //
+         vLstImg = $("img").filter(function() {
+            return this["src"].includes ("images/tbl2_h_bg2.GIF");
+         });
+         //
+         $.each (vLstImg, function(pIdx) {
+            this.remove();
+         });
+      }
+
+   }      
+})();
